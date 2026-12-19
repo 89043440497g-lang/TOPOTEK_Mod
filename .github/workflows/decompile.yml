@@ -1,3 +1,4 @@
+
 name: Decompile TOPOTEK APK
 
 on:
@@ -13,27 +14,29 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Check APK
-        run: |
-          test -f base.apk || { echo "base.apk is missing from repository root"; exit 1; }
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
       - name: Download JADX
         run: |
-          wget -q https://github.com/skylot/jadx/releases/download/v1.5.2/jadx-1.5.2.zip -O jadx.zip
+          curl -L --fail -o jadx.zip https://github.com/skylot/jadx/releases/download/v1.5.1/jadx-1.5.1.zip
           unzip -q jadx.zip -d jadx
 
       - name: Decompile APK
+        continue-on-error: true
         run: |
           chmod +x jadx/bin/jadx
+          mkdir -p decompiled
           jadx/bin/jadx --show-bad-code -d decompiled base.apk
 
-      - name: Archive sources
-        run: |
-          zip -qr TOPOTEK_decompiled.zip decompiled
-
       - name: Upload decompiled project
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: TOPOTEK_decompiled
-          path: TOPOTEK_decompiled.zip
+          name: TOPOTEK-decompiled
+          path: decompiled/
+          if-no-files-found: error
           retention-days: 7
